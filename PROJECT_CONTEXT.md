@@ -84,7 +84,9 @@ files or commit them.
   and occupancy proxy for the rolling three months before today and the rolling
   three months starting today. Metrics use the latest daily record per
   `(room_id, check_in_date)`; occupancy is booked-or-blocked listing-days
-  divided by bookable listing-days.
+  divided by bookable listing-days. Dates marked `min_stay` are unavailable but
+  are excluded from both the booked-or-blocked numerator and bookable
+  denominator; they are not treated as bookings.
 - Room IDs are returned as decimal strings to preserve BIGINT precision in browsers.
 - `GET /api/listings?premium_only=true` remains available for all listings with
   any badge.

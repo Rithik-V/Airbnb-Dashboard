@@ -76,7 +76,7 @@ function renderListings(listings, options = {}) {
     return;
   }
 
-  body.innerHTML = listings.map((listing) => {
+  body.innerHTML = listings.map((listing, index) => {
     const rating = parseJson(listing.rating);
     const ratingValue = rating && typeof rating === "object"
       ? rating.rating ?? rating.value ?? rating.score
@@ -97,7 +97,7 @@ function renderListings(listings, options = {}) {
 
     return `<tr>
       <td><div class="property-cell">
-        <span class="property-thumb" aria-hidden="true">⌂</span>
+        <span class="property-thumb" aria-hidden="true">${index + 1}</span>
         <span>
           <button class="listing-open" type="button" data-area="${area}" data-room-id="${roomId}">${escapeHtml(propertyName)}</button>
           <span class="property-subtitle">${escapeHtml(badgeLabels.join(" · ") || `Room ${roomId}`)}</span>

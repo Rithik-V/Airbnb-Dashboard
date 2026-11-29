@@ -11,8 +11,8 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/static/styles.css?v=2" />
-    <script src="/static/app.js?v=4" defer></script>
+    <link rel="stylesheet" href="/static/styles.css?v=3" />
+    <script src="/static/app.js?v=5" defer></script>
   </head>
   <body>
     <div class="shell">
@@ -126,9 +126,9 @@
                   <th>STYLE</th>
                   <th>BEDROOMS</th>
                   <th>PAST 3 MONTHS · AVG RATE</th>
-                  <th>PAST 3 MONTHS · AVG OCCUPANCY</th>
+                  <th title="Booked or blocked days divided by available plus booked or blocked days. Minimum-stay dates are excluded.">PAST 3 MONTHS · AVG OCCUPANCY</th>
                   <th>COMING 3 MONTHS · AVG RATE</th>
-                  <th>COMING 3 MONTHS · AVG OCCUPANCY</th>
+                  <th title="Booked or blocked days divided by available plus booked or blocked days. Minimum-stay dates are excluded.">COMING 3 MONTHS · AVG OCCUPANCY</th>
                   <th>GUEST RATING</th>
                   <th>ACTIONS</th>
                 </tr>
@@ -138,7 +138,7 @@
               </tbody>
             </table>
           </div>
-          <p class="table-caption">Rates use the latest recorded nightly price per date. Occupancy is a proxy: booked-or-blocked nights ÷ bookable nights, not confirmed bookings. A dash means no data was tracked for that listing and window.</p>
+          <p class="table-caption">Rates use the latest recorded nightly price per date. Occupancy is a proxy: booked-or-blocked days ÷ (available + booked-or-blocked days), not confirmed bookings. Minimum-stay dates are unavailable, but are not counted as booked or included in occupancy. A 0% rate means no dates were recorded as booked or blocked. A dash means no data was tracked for that listing and window.</p>
         </section>
 
       </main>

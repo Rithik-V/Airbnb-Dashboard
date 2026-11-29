@@ -198,7 +198,7 @@ th { padding: 13px 16px; color: #96998f; font-size: 8px; letter-spacing: 1.1px; 
 td { padding: 14px 16px; border-top: 1px solid #eeede7; color: #555b52; font-size: 11px; white-space: nowrap; }
 tbody tr:hover { background: #fbfaf6; }
 .property-cell { display: flex; align-items: center; gap: 11px; }
-.property-thumb { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 3px; background: #e6e9df; color: var(--green); font-size: 15px; }
+.property-thumb { width: 36px; height: 36px; display: grid; place-items: center; flex: 0 0 36px; border-radius: 3px; background: #e6e9df; color: var(--green); font: 700 13px Manrope, sans-serif; font-variant-numeric: tabular-nums; }
 .listing-open { display: block; max-width: 270px; overflow: hidden; padding: 0; border: 0; background: transparent; color: #30362e; font-size: 11px; font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .listing-open:hover { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
 .property-subtitle { margin-top: 3px; color: #9b9e95; font-size: 9px; }
