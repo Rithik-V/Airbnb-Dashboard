@@ -262,7 +262,7 @@ function renderSummary(summary) {
 function markDashboardUpdated(updatedAtValue) {
   if (!updatedAtValue) {
     lastUpdatedLabel.removeAttribute("datetime");
-    lastUpdatedLabel.textContent = "Latest DB scrape: unavailable";
+    lastUpdatedLabel.textContent = "Data as of: unavailable";
     return;
   }
   const updatedAt = new Date(updatedAtValue);
@@ -272,7 +272,7 @@ function markDashboardUpdated(updatedAtValue) {
     timeStyle: "short",
     timeZone: "Asia/Kolkata",
   }).format(updatedAt);
-  lastUpdatedLabel.textContent = `Latest DB scrape: ${formattedTime} IST`;
+  lastUpdatedLabel.textContent = `Data as of: ${formattedTime} IST`;
 }
 
 function showError(message) {
