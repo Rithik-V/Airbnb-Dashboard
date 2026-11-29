@@ -72,7 +72,7 @@ function renderListings(listings, options = {}) {
     `${listings.length} ${listings.length === 1 ? "stay" : "stays"} shown`;
 
   if (!listings.length) {
-    body.innerHTML = '<tr><td class="loading-cell" colspan="6">No listings found for this selection.</td></tr>';
+    body.innerHTML = '<tr><td class="loading-cell" colspan="9">No listings found for this selection.</td></tr>';
     return;
   }
 
@@ -105,7 +105,10 @@ function renderListings(listings, options = {}) {
       </div></td>
       <td><span class="type-pill">${escapeHtml(propertyType)}</span></td>
       <td>${escapeHtml(String(bedroomCount))}</td>
-      <td class="rate-cell">${formatCurrency(listing.price)}</td>
+      <td class="rate-cell">${formatCurrency(listing.past_adr)}</td>
+      <td>${formatPercent(listing.past_occupancy_rate)}</td>
+      <td class="rate-cell">${formatCurrency(listing.upcoming_adr)}</td>
+      <td>${formatPercent(listing.upcoming_occupancy_rate)}</td>
       <td>${ratingValue == null ? "—" : `<span class="rating-star">★</span> ${escapeHtml(String(ratingValue))}`}</td>
       <td><div class="listing-actions">
         <button class="calendar-view-button" type="button" data-area="${area}" data-room-id="${roomId}" aria-label="View calendar for ${escapeHtml(propertyName)}">VIEW</button>
@@ -115,11 +118,15 @@ function renderListings(listings, options = {}) {
   }).join("");
 }
 
+function formatPercent(value) {
+  return value == null ? "—" : `${(value * 100).toFixed(1)}%`;
+}
+
 function showListingsLoading(area) {
   const areaName = area === "velachery" ? "Velachery" : "T. Nagar";
   const body = document.querySelector("#listings-body");
   body.setAttribute("aria-busy", "true");
-  body.innerHTML = `<tr><td class="loading-cell" colspan="6"><span class="loading-state"><span class="loading-spinner" aria-hidden="true"></span> Loading ${areaName} listings…</span></td></tr>`;
+  body.innerHTML = `<tr><td class="loading-cell" colspan="9"><span class="loading-state"><span class="loading-spinner" aria-hidden="true"></span> Loading ${areaName} listings…</span></td></tr>`;
   document.querySelector("#listing-count-label").textContent = `Loading ${areaName} listings…`;
 }
 
@@ -289,7 +296,7 @@ async function refreshDashboard() {
     document.querySelector("#listings-body").setAttribute("aria-busy", "false");
     document.querySelector("#listing-count-label").textContent = "Listings unavailable";
     document.querySelector("#listings-body").innerHTML =
-      `<tr><td class="loading-cell" colspan="6">${escapeHtml(error.message)}</td></tr>`;
+      `<tr><td class="loading-cell" colspan="9">${escapeHtml(error.message)}</td></tr>`;
   } finally {
     if (sequence === refreshSequence) {
       refreshButton.disabled = false;

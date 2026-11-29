@@ -80,7 +80,11 @@ files or commit them.
 - `GET /api/health` — verifies Databricks settings and executes `SELECT 1`.
 - `GET /api/listings?superhost_only=false&guest_favorite_only=false&limit=100&offset=0`
   — pages through the listing dimension; selecting both badge filters returns
-  listings with either badge.
+  listings with either badge. Each listing also includes its average daily rate
+  and occupancy proxy for the rolling three months before today and the rolling
+  three months starting today. Metrics use the latest daily record per
+  `(room_id, check_in_date)`; occupancy is booked-or-blocked listing-days
+  divided by bookable listing-days.
 - Room IDs are returned as decimal strings to preserve BIGINT precision in browsers.
 - `GET /api/listings?premium_only=true` remains available for all listings with
   any badge.
@@ -101,4 +105,7 @@ The dashboard is served at `/` and calls these API endpoints. Every listing row
 has a `VIEW` action that opens its daily calendar; an external `AIRBNB` link is
 shown separately only when the listing URL is available. The dashboard uses
 the full current calendar month for market metrics and opens listing calendars
-on that month; its displayed month dates are not editable.
+on that month; its displayed month dates are not editable. The listing table
+shows past and upcoming rolling three-month average rates and occupancy proxies
+instead of the dimension's starting price. While data is loading, the table
+shows an area-specific loading indicator.

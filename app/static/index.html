@@ -12,7 +12,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/static/styles.css?v=2" />
-    <script src="/static/app.js?v=3" defer></script>
+    <script src="/static/app.js?v=4" defer></script>
   </head>
   <body>
     <div class="shell">
@@ -125,17 +125,20 @@
                   <th>PROPERTY</th>
                   <th>STYLE</th>
                   <th>BEDROOMS</th>
-                  <th>STARTING AT</th>
+                  <th>PAST 3 MONTHS · AVG RATE</th>
+                  <th>PAST 3 MONTHS · AVG OCCUPANCY</th>
+                  <th>COMING 3 MONTHS · AVG RATE</th>
+                  <th>COMING 3 MONTHS · AVG OCCUPANCY</th>
                   <th>GUEST RATING</th>
                   <th>ACTIONS</th>
                 </tr>
               </thead>
               <tbody id="listings-body" aria-busy="true">
-                <tr><td class="loading-cell" colspan="6"><span class="loading-state"><span class="loading-spinner" aria-hidden="true"></span> Connecting to the market data…</span></td></tr>
+                <tr><td class="loading-cell" colspan="9"><span class="loading-state"><span class="loading-spinner" aria-hidden="true"></span> Connecting to the market data…</span></td></tr>
               </tbody>
             </table>
           </div>
-          <p class="table-caption">Select a listing to explore daily availability and the latest displayed nightly price.</p>
+          <p class="table-caption">Rates use the latest recorded nightly price per date. Occupancy is a proxy: booked-or-blocked nights ÷ bookable nights, not confirmed bookings. A dash means no data was tracked for that listing and window.</p>
         </section>
 
       </main>

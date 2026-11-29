@@ -20,6 +20,10 @@ class Listing(BaseModel):
     airbnb_url: str | None = None
     bedroom_info: str | None = None
     bedroom_count: int | None = None
+    past_adr: float | None = None
+    past_occupancy_rate: float | None = None
+    upcoming_adr: float | None = None
+    upcoming_occupancy_rate: float | None = None
 
 
 class ListingDetail(Listing):

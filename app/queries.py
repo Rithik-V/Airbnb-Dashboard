@@ -33,26 +33,107 @@ LATEST_DAILY_PRICES = """
 """
 
 LISTINGS = """
+    WITH latest_daily AS (
+        SELECT
+            room_id,
+            check_in_date,
+            price_per_night,
+            is_available,
+            unavailable_reason,
+            check_in_date < ? AS is_past_window
+        FROM (
+            SELECT
+                room_id,
+                check_in_date,
+                price_per_night,
+                is_available,
+                unavailable_reason,
+                ROW_NUMBER() OVER (
+                    PARTITION BY room_id, check_in_date
+                    ORDER BY scraped_at DESC
+                ) AS row_num
+            FROM workspace.default.tnagar_airbnb_daily_prices
+            WHERE check_in_date >= ? AND check_in_date < ?
+        )
+        WHERE row_num = 1
+    ),
+    listing_metrics AS (
+        SELECT
+            room_id,
+            AVG(CASE WHEN is_past_window THEN price_per_night END) AS past_adr,
+            SUM(
+                CASE
+                    WHEN is_past_window
+                     AND is_available = FALSE
+                     AND unavailable_reason = 'booked_or_blocked'
+                    THEN 1 ELSE 0
+                END
+            ) AS past_booked_or_blocked_days,
+            SUM(
+                CASE
+                    WHEN is_past_window
+                     AND (
+                         is_available = TRUE
+                         OR (
+                             is_available = FALSE
+                             AND unavailable_reason = 'booked_or_blocked'
+                         )
+                     )
+                    THEN 1 ELSE 0
+                END
+            ) AS past_bookable_days,
+            AVG(CASE WHEN NOT is_past_window THEN price_per_night END) AS upcoming_adr,
+            SUM(
+                CASE
+                    WHEN NOT is_past_window
+                     AND is_available = FALSE
+                     AND unavailable_reason = 'booked_or_blocked'
+                    THEN 1 ELSE 0
+                END
+            ) AS upcoming_booked_or_blocked_days,
+            SUM(
+                CASE
+                    WHEN NOT is_past_window
+                     AND (
+                         is_available = TRUE
+                         OR (
+                             is_available = FALSE
+                             AND unavailable_reason = 'booked_or_blocked'
+                         )
+                     )
+                    THEN 1 ELSE 0
+                END
+            ) AS upcoming_bookable_days
+        FROM latest_daily
+        GROUP BY room_id
+    )
     SELECT
-        room_id,
-        name,
-        type,
-        category,
-        price,
-        rating,
-        images,
-        badges,
-        airbnb_url,
-        bedroom_info,
-        bedroom_count
-    FROM workspace.default.tnagar_airbnb_listings
-    WHERE (? = FALSE OR (badges IS NOT NULL AND badges <> '[]'))
+        l.room_id,
+        l.name,
+        l.type,
+        l.category,
+        l.price,
+        l.rating,
+        l.images,
+        l.badges,
+        l.airbnb_url,
+        l.bedroom_info,
+        l.bedroom_count,
+        m.past_adr,
+        m.past_booked_or_blocked_days,
+        m.past_bookable_days,
+        m.upcoming_adr,
+        m.upcoming_booked_or_blocked_days,
+        m.upcoming_bookable_days
+    FROM workspace.default.tnagar_airbnb_listings l
+    LEFT JOIN listing_metrics m ON m.room_id = l.room_id
+    WHERE (? = FALSE OR (l.badges IS NOT NULL AND l.badges <> '[]'))
       AND (
           ? = FALSE
-          OR (? = TRUE AND COALESCE(badges, '') LIKE '%SUPERHOST%')
-          OR (? = TRUE AND COALESCE(badges, '') LIKE '%GUEST_FAVORITE%')
+          OR (? = TRUE AND COALESCE(l.badges, '') LIKE '%SUPERHOST%')
+          OR (? = TRUE AND COALESCE(l.badges, '') LIKE '%GUEST_FAVORITE%')
       )
-    ORDER BY name
+    ORDER BY l.name
     LIMIT ? OFFSET ?
 """
 

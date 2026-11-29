@@ -1,8 +1,10 @@
 import ast
 import json
-from datetime import date
+from calendar import monthrange
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
@@ -49,6 +51,14 @@ def _run_query(statement: str, parameters: tuple[Any, ...] = ()) -> list[dict[st
 def _validate_date_range(start_date: date, end_date: date) -> None:
     if end_date < start_date:
         raise HTTPException(status_code=422, detail="end_date must be on or after start_date.")
+
+
+def _add_months(value: date, months: int) -> date:
+    month_index = value.month - 1 + months
+    year = value.year + month_index // 12
+    month = month_index % 12 + 1
+    day = min(value.day, monthrange(year, month)[1])
+    return date(year, month, day)
 
 
 def _extract_unit_price(value: Any) -> float | None:
@@ -100,9 +110,13 @@ def list_listings(
         listing_query = get_area_queries(area)["listings"]
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
     rows = _run_query(
         listing_query,
         (
+            today,
+            _add_months(today, -3),
+            _add_months(today, 3),
             premium_only,
             superhost_only or guest_favorite_only,
             superhost_only,
@@ -114,6 +128,18 @@ def list_listings(
     for row in rows:
         row["room_id"] = str(row["room_id"])
         row["price"] = _extract_unit_price(row.get("price"))
+        past_booked_days = row.pop("past_booked_or_blocked_days") or 0
+        past_bookable_days = row.pop("past_bookable_days") or 0
+        upcoming_booked_days = row.pop("upcoming_booked_or_blocked_days") or 0
+        upcoming_bookable_days = row.pop("upcoming_bookable_days") or 0
+        row["past_occupancy_rate"] = (
+            past_booked_days / past_bookable_days if past_bookable_days else None
+        )
+        row["upcoming_occupancy_rate"] = (
+            upcoming_booked_days / upcoming_bookable_days
+            if upcoming_bookable_days
+            else None
+        )
     return rows
 
 
