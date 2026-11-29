@@ -1,0 +1,244 @@
+LATEST_DAILY_PRICES = """
+    SELECT
+        room_id,
+        listing_name,
+        check_in_date,
+        check_out_date,
+        price_per_night,
+        currency,
+        is_available,
+        min_nights,
+        unavailable_reason,
+        scraped_at
+    FROM (
+        SELECT
+            room_id,
+            listing_name,
+            check_in_date,
+            check_out_date,
+            price_per_night,
+            currency,
+            is_available,
+            min_nights,
+            unavailable_reason,
+            scraped_at,
+            ROW_NUMBER() OVER (
+                PARTITION BY room_id, check_in_date
+                ORDER BY scraped_at DESC
+            ) AS row_num
+        FROM workspace.default.tnagar_airbnb_daily_prices
+        WHERE check_in_date BETWEEN ? AND ?
+    )
+    WHERE row_num = 1
+"""
+
+LISTINGS = """
+    SELECT
+        room_id,
+        name,
+        type,
+        category,
+        price,
+        rating,
+        images,
+        badges,
+        airbnb_url,
+        bedroom_info,
+        bedroom_count
+    FROM workspace.default.tnagar_airbnb_listings
+    WHERE (? = FALSE OR (badges IS NOT NULL AND badges <> '[]'))
+      AND (
+          ? = FALSE
+          OR (? = TRUE AND COALESCE(badges, '') LIKE '%SUPERHOST%')
+          OR (? = TRUE AND COALESCE(badges, '') LIKE '%GUEST_FAVORITE%')
+      )
+    ORDER BY name
+    LIMIT ? OFFSET ?
+"""
+
+LISTING_DETAIL = """
+    SELECT
+        COALESCE(l.name, MAX(p.listing_name)) AS name,
+        l.type,
+        l.category,
+        l.price,
+        l.rating,
+        l.images,
+        l.badges,
+        l.airbnb_url,
+        l.bedroom_info,
+        l.bedroom_count
+    FROM workspace.default.tnagar_airbnb_daily_prices p
+    LEFT JOIN workspace.default.tnagar_airbnb_listings l
+        ON l.room_id = p.room_id
+    WHERE p.room_id = ?
+    GROUP BY
+        l.name,
+        l.type,
+        l.category,
+        l.price,
+        l.rating,
+        l.images,
+        l.badges,
+        l.airbnb_url,
+        l.bedroom_info,
+        l.bedroom_count
+    LIMIT 1
+"""
+
+LISTING_CALENDAR = f"""
+    WITH latest AS ({LATEST_DAILY_PRICES}),
+    last_price AS (
+        SELECT
+            room_id,
+            check_in_date,
+            price_per_night AS last_displayed_price,
+            scraped_at AS last_price_scraped_at
+        FROM workspace.default.tnagar_airbnb_daily_prices
+        WHERE room_id = ?
+          AND check_in_date BETWEEN ? AND ?
+          AND price_per_night IS NOT NULL
+        QUALIFY ROW_NUMBER() OVER (
+            PARTITION BY room_id, check_in_date
+            ORDER BY scraped_at DESC
+        ) = 1
+    )
+    SELECT
+        p.room_id,
+        COALESCE(l.name, p.listing_name) AS listing_name,
+        p.check_in_date,
+        p.check_out_date,
+        p.price_per_night,
+        p.currency,
+        p.is_available,
+        p.min_nights,
+        p.unavailable_reason,
+        p.scraped_at,
+        lp.last_displayed_price,
+        lp.last_price_scraped_at
+    FROM latest p
+    LEFT JOIN workspace.default.tnagar_airbnb_listings l
+        ON l.room_id = p.room_id
+    LEFT JOIN last_price lp
+        ON lp.room_id = p.room_id AND lp.check_in_date = p.check_in_date
+    WHERE p.room_id = ?
+    ORDER BY p.check_in_date
+"""
+
+MARKET_SUMMARY = f"""
+    WITH latest AS ({LATEST_DAILY_PRICES})
+    SELECT
+        COUNT(DISTINCT p.room_id) AS listing_count,
+        COUNT(*) AS tracked_days,
+        AVG(p.price_per_night) AS adr,
+        SUM(CASE WHEN p.is_available = FALSE THEN 1 ELSE 0 END) AS unavailable_days,
+        SUM(
+            CASE
+                WHEN p.is_available = FALSE
+                 AND p.unavailable_reason = 'booked_or_blocked'
+                THEN 1 ELSE 0
+            END
+        ) AS booked_or_blocked_days,
+        SUM(
+            CASE
+                WHEN p.is_available = TRUE
+                  OR (
+                      p.is_available = FALSE
+                      AND p.unavailable_reason = 'booked_or_blocked'
+                  )
+                THEN 1 ELSE 0
+            END
+        ) AS bookable_days,
+        SUM(CASE WHEN p.unavailable_reason = 'min_stay' THEN 1 ELSE 0 END) AS min_stay_days
+    FROM latest p
+    LEFT JOIN workspace.default.tnagar_airbnb_listings l
+        ON l.room_id = p.room_id
+    WHERE (? = FALSE OR (l.badges IS NOT NULL AND l.badges <> '[]'))
+      AND (
+          ? = FALSE
+          OR (? = TRUE AND COALESCE(l.badges, '') LIKE '%SUPERHOST%')
+          OR (? = TRUE AND COALESCE(l.badges, '') LIKE '%GUEST_FAVORITE%')
+      )
+"""
+
+MONTHLY_METRICS = f"""
+    WITH latest AS ({LATEST_DAILY_PRICES})
+    SELECT
+        DATE_TRUNC('MONTH', p.check_in_date) AS month,
+        AVG(p.price_per_night) AS adr,
+        COUNT(*) AS tracked_days,
+        SUM(CASE WHEN p.is_available = FALSE THEN 1 ELSE 0 END) AS unavailable_days,
+        SUM(
+            CASE
+                WHEN p.is_available = FALSE
+                 AND p.unavailable_reason = 'booked_or_blocked'
+                THEN 1 ELSE 0
+            END
+        ) AS booked_or_blocked_days,
+        SUM(
+            CASE
+                WHEN p.is_available = TRUE
+                  OR (
+                      p.is_available = FALSE
+                      AND p.unavailable_reason = 'booked_or_blocked'
+                  )
+                THEN 1 ELSE 0
+            END
+        ) AS bookable_days
+    FROM latest p
+    LEFT JOIN workspace.default.tnagar_airbnb_listings l
+        ON l.room_id = p.room_id
+    WHERE (? = FALSE OR (l.badges IS NOT NULL AND l.badges <> '[]'))
+      AND (
+          ? = FALSE
+          OR (? = TRUE AND COALESCE(l.badges, '') LIKE '%SUPERHOST%')
+          OR (? = TRUE AND COALESCE(l.badges, '') LIKE '%GUEST_FAVORITE%')
+      )
+    GROUP BY DATE_TRUNC('MONTH', p.check_in_date)
+    ORDER BY month
+"""
+
+AREA_TABLES = {
+    "t_nagar": {
+        "listings": "workspace.default.tnagar_airbnb_listings",
+        "daily_prices": "workspace.default.tnagar_airbnb_daily_prices",
+    },
+    "velachery": {
+        "listings": "workspace.default.velachery_airbnb_listings",
+        "daily_prices": "workspace.default.velachery_airbnb_daily_prices",
+    },
+}
+
+
+def get_area_queries(area: str) -> dict[str, str]:
+    if area not in AREA_TABLES:
+        raise ValueError("Unknown area.")
+
+    if area == "t_nagar":
+        return {
+            "listings": LISTINGS,
+            "detail": LISTING_DETAIL,
+            "calendar": LISTING_CALENDAR,
+            "summary": MARKET_SUMMARY,
+            "monthly": MONTHLY_METRICS,
+        }
+
+    tables = AREA_TABLES[area]
+    replacements = {
+        "workspace.default.tnagar_airbnb_listings": tables["listings"],
+        "workspace.default.tnagar_airbnb_daily_prices": tables["daily_prices"],
+    }
+
+    def replace_tables(statement: str) -> str:
+        for old, new in replacements.items():
+            statement = statement.replace(old, new)
+        return statement
+
+    return {
+        "listings": replace_tables(LISTINGS),
+        "detail": replace_tables(LISTING_DETAIL),
+        "calendar": replace_tables(LISTING_CALENDAR),
+        "summary": replace_tables(MARKET_SUMMARY),
+        "monthly": replace_tables(MONTHLY_METRICS),
+    }
+
