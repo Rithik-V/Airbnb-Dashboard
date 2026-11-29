@@ -46,6 +46,7 @@ class CalendarDay(BaseModel):
 
 
 class MarketSummary(BaseModel):
+    data_updated_at: datetime | None = None
     listing_count: int = 0
     tracked_days: int = 0
     adr: float | None = None

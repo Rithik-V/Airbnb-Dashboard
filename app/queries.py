@@ -209,6 +209,8 @@ LISTING_CALENDAR = f"""
 MARKET_SUMMARY = f"""
     WITH latest AS ({LATEST_DAILY_PRICES})
     SELECT
+        (SELECT MAX(scraped_at)
+         FROM workspace.default.tnagar_airbnb_daily_prices) AS data_updated_at,
         COUNT(DISTINCT p.room_id) AS listing_count,
         COUNT(*) AS tracked_days,
         AVG(p.price_per_night) AS adr,

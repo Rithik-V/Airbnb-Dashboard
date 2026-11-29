@@ -12,3 +12,5 @@ A dashboard for tracking Airbnb listings and understanding local market dynamics
   counted as booked or included in occupancy; the source cannot distinguish
   bookings from host blocks.
 - Numbered listings in each table and clarified loading and occupancy labels.
+- Shows the latest `scraped_at` timestamp stored in Databricks, converted from
+  UTC to India Standard Time.

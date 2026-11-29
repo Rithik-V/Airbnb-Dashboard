@@ -154,6 +154,7 @@ h1 span { color: var(--green); }
 .badge-filter input:checked + .filter-check { border-color: var(--green); background: var(--green); }
 .badge-filter input:checked + .filter-check::after { content: "✓"; color: white; font-size: 10px; }
 .badge-filter input:focus-visible + .filter-check { outline: 2px solid #d49a4d; outline-offset: 2px; }
+.last-updated { color: #8b8e85; font-size: 9px; white-space: nowrap; }
 
 .refresh-button {
   margin-left: auto;

@@ -4,6 +4,7 @@ const superhostInput = document.querySelector("#superhost-only");
 const guestFavoriteInput = document.querySelector("#guest-favorite-only");
 const refreshButton = document.querySelector("#refresh-button");
 const refreshButtonLabel = refreshButton.innerHTML;
+const lastUpdatedLabel = document.querySelector("#last-updated");
 const errorBanner = document.querySelector("#error-banner");
 const listingDialog = document.querySelector("#listing-dialog");
 const calendarGrid = document.querySelector("#calendar-grid");
@@ -258,6 +259,22 @@ function renderSummary(summary) {
     `${formatInteger(summary.booked_or_blocked_days)} booked / blocked · ${formatInteger(summary.bookable_days)} bookable`;
 }
 
+function markDashboardUpdated(updatedAtValue) {
+  if (!updatedAtValue) {
+    lastUpdatedLabel.removeAttribute("datetime");
+    lastUpdatedLabel.textContent = "Latest DB scrape: unavailable";
+    return;
+  }
+  const updatedAt = new Date(updatedAtValue);
+  lastUpdatedLabel.dateTime = updatedAt.toISOString();
+  const formattedTime = new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(updatedAt);
+  lastUpdatedLabel.textContent = `Latest DB scrape: ${formattedTime} IST`;
+}
+
 function showError(message) {
   errorBanner.textContent = message;
   errorBanner.hidden = false;
@@ -290,6 +307,7 @@ async function refreshDashboard() {
     if (sequence !== refreshSequence || requestedArea !== activeArea) return;
     renderSummary(summary);
     renderListings(listings, { area: requestedArea });
+    markDashboardUpdated(summary.data_updated_at);
   } catch (error) {
     if (sequence !== refreshSequence) return;
     showError(error.message);

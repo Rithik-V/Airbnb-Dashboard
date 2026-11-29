@@ -110,4 +110,6 @@ the full current calendar month for market metrics and opens listing calendars
 on that month; its displayed month dates are not editable. The listing table
 shows past and upcoming rolling three-month average rates and occupancy proxies
 instead of the dimension's starting price. While data is loading, the table
-shows an area-specific loading indicator.
+shows an area-specific loading indicator. The displayed latest DB scrape time
+comes from `MAX(scraped_at)` in the area's daily-price table and is formatted in
+India Standard Time.

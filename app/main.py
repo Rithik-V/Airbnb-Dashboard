@@ -1,7 +1,7 @@
 import ast
 import json
 from calendar import monthrange
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -205,12 +205,16 @@ def market_summary(
         ),
     )
     result = rows[0] if rows else {}
+    data_updated_at = result.get("data_updated_at")
+    if isinstance(data_updated_at, datetime) and data_updated_at.tzinfo is None:
+        data_updated_at = data_updated_at.replace(tzinfo=timezone.utc)
     tracked_days = result.get("tracked_days") or 0
     unavailable_days = result.get("unavailable_days") or 0
     booked_or_blocked_days = result.get("booked_or_blocked_days") or 0
     bookable_days = result.get("bookable_days") or 0
     return {
         **result,
+        "data_updated_at": data_updated_at,
         "listing_count": result.get("listing_count") or 0,
         "tracked_days": tracked_days,
         "unavailable_days": unavailable_days,
