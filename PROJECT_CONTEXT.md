@@ -45,9 +45,10 @@ Append-only listing-day change log, partitioned by `year_month`:
   `TOP_X_GUEST_FAVORITE`. In the current snapshot there are 6 Superhosts and 10
   Guest favourites (including Top 1% guest favourites); 16 listings have any
   non-empty badge.
-- For each calendar date, show the latest row's availability and price. When
-  that row has a null price, also return the most recent non-null price recorded
-  for the same room and check-in date, if one exists.
+- For each calendar date, the latest row determines availability. Show its price
+  for available and minimum-stay dates; for booked/blocked dates, show the most
+  recent non-null price recorded while that room and date was available. Past
+  dates that remain marked available are highlighted yellow rather than green.
 - The listings dimension is overwritten on notebook runs and can be missing
   rooms that still exist in the fact table. Fact-to-dimension joins must be
   `LEFT JOIN`s.
@@ -94,8 +95,9 @@ files or commit them.
   daily-price table so a room missing from the current dimension can still be
   identified from the fact table.
 - `GET /api/listings/{room_id}/calendar?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD`
-  — latest daily values for a listing and date window, including the last
-  non-null nightly price shown for each date when the latest price is null.
+  — latest daily availability and prices for a listing and date window,
+  including the last non-null nightly price recorded while each date was
+  available for dates that are now booked or blocked.
 - `GET /api/market/summary?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD&superhost_only=false&guest_favorite_only=false`
   — ADR, `booked_or_blocked_days`, `bookable_days`, the occupancy proxy,
   unavailable/min-stay days, tracked listing count, and tracked days.

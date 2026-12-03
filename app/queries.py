@@ -178,6 +178,7 @@ LISTING_CALENDAR = f"""
         FROM workspace.default.tnagar_airbnb_daily_prices
         WHERE room_id = ?
           AND check_in_date BETWEEN ? AND ?
+          AND is_available = TRUE
           AND price_per_night IS NOT NULL
         QUALIFY ROW_NUMBER() OVER (
             PARTITION BY room_id, check_in_date

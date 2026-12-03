@@ -138,6 +138,17 @@ function dateOnly(date) {
   return `${year}-${month}-${day}`;
 }
 
+function currentDateInChennai() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "Asia/Kolkata",
+  }).formatToParts(new Date());
+  const part = (type) => parts.find((item) => item.type === type).value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
 function monthLabel(date) {
   return new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" }).format(date);
 }
@@ -159,6 +170,7 @@ function renderCalendar(days) {
   const byDate = new Map(days.map((day) => [String(day.check_in_date).slice(0, 10), day]));
   const weekdayNames = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
   const cells = weekdayNames.map((name) => `<div class="weekday">${name}</div>`);
+  const today = currentDateInChennai();
 
   for (let empty = 0; empty < offset; empty += 1) {
     cells.push('<div class="calendar-day calendar-empty" aria-hidden="true"></div>');
@@ -169,22 +181,28 @@ function renderCalendar(days) {
     const key = dateOnly(dayDate);
     const record = byDate.get(key);
     const status = calendarStatus(record);
-    const price = record?.last_displayed_price ?? record?.price_per_night;
+    const isPastUnbooked = status === "available" && key < today;
+    const displayStatus = isPastUnbooked ? "past-available" : status;
+    const price = status === "unavailable"
+      ? record?.last_displayed_price
+      : record?.price_per_night ?? record?.last_displayed_price;
     const priceText = price == null ? "—" : formatCurrency(price);
-    const stateLabel = status === "available"
-      ? "Available"
-      : status === "min-stay"
-        ? "Unavailable · minimum stay"
-        : status === "unavailable"
-          ? "Unavailable · booked or blocked"
-          : "No data";
+    const stateLabel = isPastUnbooked
+      ? "Past · not marked booked"
+      : status === "available"
+        ? "Available"
+        : status === "min-stay"
+          ? "Unavailable · minimum stay"
+          : status === "unavailable"
+            ? "Unavailable · booked or blocked"
+            : "No data";
     const priceRecordedAt = record?.last_price_scraped_at
       ? `; rate recorded at ${new Date(record.last_price_scraped_at).toLocaleString("en-IN")}`
       : "";
     const title = record
-      ? `${key}: ${stateLabel}; latest displayed rate ${priceText}${priceRecordedAt}`
+      ? `${key}: ${stateLabel}; latest available rate ${priceText}${priceRecordedAt}`
       : `${key}: no data recorded`;
-    cells.push(`<div class="calendar-day ${status}" title="${escapeHtml(title)}">
+    cells.push(`<div class="calendar-day ${displayStatus}" title="${escapeHtml(title)}">
       <span class="calendar-date">${dayNumber}</span>
       <span class="calendar-price">${priceText}</span>
       <span class="calendar-state">${stateLabel}</span>

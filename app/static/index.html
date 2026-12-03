@@ -11,8 +11,8 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/static/styles.css?v=4" />
-    <script src="/static/app.js?v=8" defer></script>
+    <link rel="stylesheet" href="/static/styles.css?v=5" />
+    <script src="/static/app.js?v=9" defer></script>
   </head>
   <body>
     <div class="shell">
@@ -162,11 +162,12 @@
           <div id="calendar-grid" class="calendar-grid" aria-live="polite"></div>
           <div class="calendar-legend">
             <span><i class="legend-dot available"></i> Available</span>
+            <span><i class="legend-dot past-available"></i> Past · not marked booked</span>
             <span><i class="legend-dot unavailable"></i> Booked / blocked</span>
             <span><i class="legend-dot min-stay"></i> Minimum stay</span>
             <span><i class="legend-dot untracked"></i> No data</span>
           </div>
-          <p id="calendar-note" class="calendar-note">Prices show the most recent non-null nightly rate recorded for each date.</p>
+          <p id="calendar-note" class="calendar-note">Prices show the latest non-null rate recorded while the date was available. Past dates still marked available are highlighted yellow because no booking was recorded for them.</p>
         </div>
       </dialog>
 
