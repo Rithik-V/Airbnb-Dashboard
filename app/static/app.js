@@ -93,8 +93,11 @@ function renderListings(listings, options = {}) {
     const bedroomCount = listing.bedroom_count ?? "—";
     const propertyName = listing.name || `Listing ${listing.room_id}`;
     const propertyType = listing.type || listing.category || "Stay";
-    const link = listing.airbnb_url;
-    const roomId = escapeHtml(listing.room_id);
+    const rawRoomId = String(listing.room_id);
+    const roomId = escapeHtml(rawRoomId);
+    const link = listing.airbnb_url || (/^\d+$/.test(rawRoomId)
+      ? `https://www.airbnb.com/rooms/${encodeURIComponent(rawRoomId)}`
+      : null);
 
     return `<tr>
       <td><div class="property-cell">

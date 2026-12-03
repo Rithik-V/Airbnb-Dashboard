@@ -106,8 +106,9 @@ files or commit them.
 - `GET /docs` — interactive OpenAPI documentation.
 
 The dashboard is served at `/` and calls these API endpoints. Every listing row
-has a `VIEW` action that opens its daily calendar; an external `AIRBNB` link is
-shown separately only when the listing URL is available. The dashboard uses
+has a `VIEW` action that opens its daily calendar; an external `AIRBNB` link uses
+the stored listing URL or is built from the numeric Airbnb listing ID when the
+stored URL is missing. The dashboard uses
 the full current calendar month for market metrics and opens listing calendars
 on that month; its displayed month dates are not editable. The listing table
 shows past and upcoming rolling three-month average rates and occupancy proxies
