@@ -32,15 +32,67 @@ LATEST_DAILY_PRICES = """
     WHERE row_num = 1
 """
 
-LISTINGS = """
-    WITH latest_daily AS (
+PAST_OCCUPANCY_MONTHS = 3
+UPCOMING_OCCUPANCY_MONTHS = 3
+MONTHLY_OCCUPANCY_MONTHS = PAST_OCCUPANCY_MONTHS + UPCOMING_OCCUPANCY_MONTHS
+
+_MONTH_STARTS_SQL = ",\n            ".join(
+    f"? AS month_{month}" for month in range(MONTHLY_OCCUPANCY_MONTHS)
+)
+_MONTHLY_METRICS_SQL = ",\n            ".join(
+    metric
+    for month in range(MONTHLY_OCCUPANCY_MONTHS)
+    for metric in (
+        f"""SUM(
+                CASE
+                    WHEN check_in_date >= month_starts.month_{month}
+                     AND check_in_date < ADD_MONTHS(month_starts.month_{month}, 1)
+                    THEN 1 ELSE 0
+                END
+            ) AS occupancy_month_{month}_tracked_days""",
+        f"""SUM(
+                CASE
+                    WHEN check_in_date >= month_starts.month_{month}
+                     AND check_in_date < ADD_MONTHS(month_starts.month_{month}, 1)
+                     AND is_available = FALSE
+                     AND unavailable_reason = 'booked_or_blocked'
+                    THEN 1 ELSE 0
+                END
+            ) AS occupancy_month_{month}_booked_days""",
+        f"""SUM(
+                CASE
+                    WHEN check_in_date >= month_starts.month_{month}
+                     AND check_in_date < ADD_MONTHS(month_starts.month_{month}, 1)
+                     AND (
+                         is_available = TRUE
+                         OR (
+                             is_available = FALSE
+                             AND unavailable_reason = 'booked_or_blocked'
+                         )
+                     )
+                    THEN 1 ELSE 0
+                END
+            ) AS occupancy_month_{month}_bookable_days""",
+    )
+)
+_MONTH_GROUP_BY_SQL = ", ".join(
+    f"month_starts.month_{month}" for month in range(MONTHLY_OCCUPANCY_MONTHS)
+)
+
+LISTINGS = f"""
+    WITH month_starts AS (
+        SELECT
+            {_MONTH_STARTS_SQL}
+    ),
+    latest_daily AS (
         SELECT
             room_id,
             check_in_date,
             price_per_night,
             is_available,
             unavailable_reason,
-            check_in_date < ? AS is_past_window
+            check_in_date >= ? AND check_in_date < ? AS is_past_window,
+            check_in_date >= ? AND check_in_date < ? AS is_upcoming_window
         FROM (
             SELECT
                 room_id,
@@ -53,7 +105,7 @@ LISTINGS = """
                     ORDER BY scraped_at DESC
                 ) AS row_num
             FROM workspace.default.tnagar_airbnb_daily_prices
-            WHERE check_in_date >= ? AND check_in_date < ?
+                WHERE check_in_date >= ? AND check_in_date < ?
         )
         WHERE row_num = 1
     ),
@@ -61,51 +113,11 @@ LISTINGS = """
         SELECT
             room_id,
             AVG(CASE WHEN is_past_window THEN price_per_night END) AS past_adr,
-            SUM(
-                CASE
-                    WHEN is_past_window
-                     AND is_available = FALSE
-                     AND unavailable_reason = 'booked_or_blocked'
-                    THEN 1 ELSE 0
-                END
-            ) AS past_booked_or_blocked_days,
-            SUM(
-                CASE
-                    WHEN is_past_window
-                     AND (
-                         is_available = TRUE
-                         OR (
-                             is_available = FALSE
-                             AND unavailable_reason = 'booked_or_blocked'
-                         )
-                     )
-                    THEN 1 ELSE 0
-                END
-            ) AS past_bookable_days,
-            AVG(CASE WHEN NOT is_past_window THEN price_per_night END) AS upcoming_adr,
-            SUM(
-                CASE
-                    WHEN NOT is_past_window
-                     AND is_available = FALSE
-                     AND unavailable_reason = 'booked_or_blocked'
-                    THEN 1 ELSE 0
-                END
-            ) AS upcoming_booked_or_blocked_days,
-            SUM(
-                CASE
-                    WHEN NOT is_past_window
-                     AND (
-                         is_available = TRUE
-                         OR (
-                             is_available = FALSE
-                             AND unavailable_reason = 'booked_or_blocked'
-                         )
-                     )
-                    THEN 1 ELSE 0
-                END
-            ) AS upcoming_bookable_days
+            AVG(CASE WHEN is_upcoming_window THEN price_per_night END) AS upcoming_adr,
+            {_MONTHLY_METRICS_SQL}
         FROM latest_daily
-        GROUP BY room_id
+        CROSS JOIN month_starts
+        GROUP BY room_id, {_MONTH_GROUP_BY_SQL}
     )
     SELECT
         l.room_id,
@@ -120,11 +132,12 @@ LISTINGS = """
         l.bedroom_info,
         l.bedroom_count,
         m.past_adr,
-        m.past_booked_or_blocked_days,
-        m.past_bookable_days,
         m.upcoming_adr,
-        m.upcoming_booked_or_blocked_days,
-        m.upcoming_bookable_days
+        {", ".join(
+            f"m.occupancy_month_{month}_{metric}"
+            for month in range(MONTHLY_OCCUPANCY_MONTHS)
+            for metric in ("tracked_days", "booked_days", "bookable_days")
+        )}
     FROM workspace.default.tnagar_airbnb_listings l
     LEFT JOIN listing_metrics m ON m.room_id = l.room_id
     WHERE (? = FALSE OR (l.badges IS NOT NULL AND l.badges <> '[]'))

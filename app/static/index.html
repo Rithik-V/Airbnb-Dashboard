@@ -11,8 +11,8 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/static/styles.css?v=5" />
-    <script src="/static/app.js?v=10" defer></script>
+    <link rel="stylesheet" href="/static/styles.css?v=7" />
+    <script src="/static/app.js?v=11" defer></script>
   </head>
   <body>
     <div class="shell">
@@ -120,16 +120,16 @@
             <span id="listing-count-label" class="results-count">Loading listings</span>
           </div>
           <div class="table-wrap">
-            <table>
+            <table class="listing-table">
               <thead>
                 <tr>
                   <th>PROPERTY</th>
                   <th>STYLE</th>
                   <th>BEDROOMS</th>
                   <th>PAST 3 MONTHS · AVG RATE</th>
-                  <th title="Booked or blocked days divided by available plus booked or blocked days. Minimum-stay dates are excluded.">PAST 3 MONTHS · AVG OCCUPANCY</th>
                   <th>COMING 3 MONTHS · AVG RATE</th>
-                  <th title="Booked or blocked days divided by available plus booked or blocked days. Minimum-stay dates are excluded.">COMING 3 MONTHS · AVG OCCUPANCY</th>
+                  <th>PAST 3 MONTHS · MONTHLY OCCUPANCY</th>
+                  <th>CURRENT + NEXT 2 MONTHS · MONTHLY OCCUPANCY</th>
                   <th>GUEST RATING</th>
                   <th>ACTIONS</th>
                 </tr>
@@ -139,7 +139,7 @@
               </tbody>
             </table>
           </div>
-          <p class="table-caption">Rates use the latest recorded nightly price per date. Occupancy is a proxy: booked-or-blocked days ÷ (available + booked-or-blocked days), not confirmed bookings. Minimum-stay dates are unavailable, but are not counted as booked or included in occupancy. A 0% rate means no dates were recorded as booked or blocked. A dash means no data was tracked for that listing and window.</p>
+          <p class="table-caption">Rate columns show average nightly rates over the rolling past and coming three-month windows. The occupancy columns list each calendar month and its booked-or-blocked nights ÷ (available + booked-or-blocked nights); this is a proxy, not confirmed bookings. Minimum-stay dates are excluded. 0% means tracked bookable nights had no booked-or-blocked dates; a dash means no bookable data was tracked.</p>
         </section>
 
       </main>

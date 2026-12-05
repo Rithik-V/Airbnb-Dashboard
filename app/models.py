@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class HealthResponse(BaseModel):
@@ -14,16 +14,15 @@ class Listing(BaseModel):
     type: str | None = None
     category: str | None = None
     price: float | None = None
-    rating: str | None = None
+    rating: float | None = None
     images: str | None = None
     badges: str | None = None
     airbnb_url: str | None = None
     bedroom_info: str | None = None
     bedroom_count: int | None = None
     past_adr: float | None = None
-    past_occupancy_rate: float | None = None
     upcoming_adr: float | None = None
-    upcoming_occupancy_rate: float | None = None
+    monthly_occupancy: dict[str, float | None] = Field(default_factory=dict)
 
 
 class ListingDetail(Listing):

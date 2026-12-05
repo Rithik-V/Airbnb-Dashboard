@@ -81,14 +81,18 @@ files or commit them.
 - `GET /api/health` — verifies Databricks settings and executes `SELECT 1`.
 - `GET /api/listings?superhost_only=false&guest_favorite_only=false&limit=100&offset=0`
   — pages through the listing dimension; selecting both badge filters returns
-  listings with either badge. Each listing also includes its average daily rate
-  and occupancy proxy for the rolling three months before today and the rolling
-  three months starting today. Metrics use the latest daily record per
-  `(room_id, check_in_date)`; occupancy is booked-or-blocked listing-days
-  divided by bookable listing-days. Dates marked `min_stay` are unavailable but
-  are excluded from both the booked-or-blocked numerator and bookable
-  denominator; they are not treated as bookings.
+  listings with either badge. Each listing includes average daily rates over
+  the rolling three months before today and the rolling three months starting
+  today, plus individual occupancy proxies for the previous three complete
+  calendar months and the current calendar month and next two months. Metrics
+  use the latest daily record per
+  `(room_id, check_in_date)`; monthly occupancy is booked-or-blocked
+  listing-days divided by bookable listing-days. Dates marked `min_stay` are
+  unavailable but are excluded from both the booked-or-blocked numerator and
+  bookable denominator; they are not treated as bookings.
 - Room IDs are returned as decimal strings to preserve BIGINT precision in browsers.
+- Listing API responses normalize stored rating objects to a numeric rating;
+  unrated listings are returned as null.
 - `GET /api/listings?premium_only=true` remains available for all listings with
   any badge.
 - `GET /api/listings/{room_id}` — listing detail. It uses a left join from the
@@ -111,8 +115,10 @@ the stored listing URL or is built from the numeric Airbnb listing ID when the
 stored URL is missing. The dashboard uses
 the full current calendar month for market metrics and opens listing calendars
 on that month; its displayed month dates are not editable. The listing table
-shows past and upcoming rolling three-month average rates and occupancy proxies
-instead of the dimension's starting price. While data is loading, the table
+shows past and upcoming rolling three-month average rates, alongside stacked
+monthly occupancy for the previous three full calendar months and the current
+month plus the next two months, instead of grouped occupancy averages. While
+data is loading, the table
 shows an area-specific loading indicator. The displayed latest DB scrape time
 comes from `MAX(scraped_at)` in the area's daily-price table and is formatted in
 India Standard Time.

@@ -26,6 +26,8 @@ from app.queries import (
     LISTINGS,
     MARKET_SUMMARY,
     MONTHLY_METRICS,
+    MONTHLY_OCCUPANCY_MONTHS,
+    PAST_OCCUPANCY_MONTHS,
     get_area_queries,
 )
 
@@ -53,6 +55,18 @@ def _validate_date_range(start_date: date, end_date: date) -> None:
         raise HTTPException(status_code=422, detail="end_date must be on or after start_date.")
 
 
+def _parse_data_value(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    try:
+        return json.loads(value)
+    except json.JSONDecodeError:
+        try:
+            return ast.literal_eval(value)
+        except (SyntaxError, ValueError):
+            return None
+
+
 def _add_months(value: date, months: int) -> date:
     month_index = value.month - 1 + months
     year = value.year + month_index // 12
@@ -64,20 +78,25 @@ def _add_months(value: date, months: int) -> date:
 def _extract_unit_price(value: Any) -> float | None:
     if isinstance(value, (int, float)):
         return float(value)
-    if isinstance(value, str):
-        try:
-            value = json.loads(value)
-        except json.JSONDecodeError:
-            try:
-                value = ast.literal_eval(value)
-            except (SyntaxError, ValueError):
-                return None
+    value = _parse_data_value(value)
     if isinstance(value, dict):
         unit = value.get("unit")
         if isinstance(unit, dict):
             amount = unit.get("amount")
             if isinstance(amount, (int, float)):
                 return float(amount)
+    return None
+
+
+def _extract_rating_value(value: Any) -> float | None:
+    value = _parse_data_value(value)
+    if isinstance(value, dict):
+        value = next(
+            (value[key] for key in ("rating", "value", "score") if value.get(key) is not None),
+            None,
+        )
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        return float(value)
     return None
 
 
@@ -111,12 +130,22 @@ def list_listings(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    current_month = today.replace(day=1)
+    first_occupancy_month = _add_months(current_month, -PAST_OCCUPANCY_MONTHS)
+    occupancy_months = tuple(
+        _add_months(first_occupancy_month, offset)
+        for offset in range(MONTHLY_OCCUPANCY_MONTHS)
+    )
     rows = _run_query(
         listing_query,
         (
-            today,
+            *occupancy_months,
             _add_months(today, -3),
+            today,
+            today,
             _add_months(today, 3),
+            first_occupancy_month,
+            _add_months(occupancy_months[-1], 1),
             premium_only,
             superhost_only or guest_favorite_only,
             superhost_only,
@@ -128,18 +157,18 @@ def list_listings(
     for row in rows:
         row["room_id"] = str(row["room_id"])
         row["price"] = _extract_unit_price(row.get("price"))
-        past_booked_days = row.pop("past_booked_or_blocked_days") or 0
-        past_bookable_days = row.pop("past_bookable_days") or 0
-        upcoming_booked_days = row.pop("upcoming_booked_or_blocked_days") or 0
-        upcoming_bookable_days = row.pop("upcoming_bookable_days") or 0
-        row["past_occupancy_rate"] = (
-            past_booked_days / past_bookable_days if past_bookable_days else None
-        )
-        row["upcoming_occupancy_rate"] = (
-            upcoming_booked_days / upcoming_bookable_days
-            if upcoming_bookable_days
-            else None
-        )
+        row["rating"] = _extract_rating_value(row.get("rating"))
+        monthly_occupancy = {}
+        for offset, month_start in enumerate(occupancy_months):
+            tracked_days = row.pop(f"occupancy_month_{offset}_tracked_days") or 0
+            booked_days = row.pop(f"occupancy_month_{offset}_booked_days") or 0
+            bookable_days = row.pop(f"occupancy_month_{offset}_bookable_days") or 0
+            monthly_occupancy[month_start.strftime("%Y-%m")] = (
+                booked_days / bookable_days
+                if tracked_days and bookable_days
+                else None
+            )
+        row["monthly_occupancy"] = monthly_occupancy
     return rows
 
 
@@ -155,6 +184,7 @@ def listing_detail(room_id: int, area: str = "t_nagar") -> dict[str, Any]:
     detail = rows[0]
     detail["room_id"] = str(room_id)
     detail["price"] = _extract_unit_price(detail.get("price"))
+    detail["rating"] = _extract_rating_value(detail.get("rating"))
     return detail
 
 

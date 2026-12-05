@@ -203,6 +203,7 @@ h2 { font-size: 29px; font-weight: 600; letter-spacing: -1.4px; }
 
 .table-wrap { overflow-x: auto; background: var(--white); border: 1px solid var(--line); }
 table { width: 100%; border-collapse: collapse; text-align: left; }
+.listing-table { min-width: 1320px; }
 thead { background: #faf9f5; }
 th { padding: 13px 16px; color: #96998f; font-size: 8px; letter-spacing: 1.1px; font-weight: 700; white-space: nowrap; }
 td { padding: 14px 16px; border-top: 1px solid #eeede7; color: #555b52; font-size: 11px; white-space: nowrap; }
@@ -217,6 +218,11 @@ tbody tr:hover { background: #fbfaf6; }
 .calendar-view-button:hover { border-color: var(--green); background: #f0f3ed; }
 .type-pill { display: inline-block; padding: 5px 8px; border-radius: 20px; background: #f0f1eb; color: #687462; font-size: 9px; }
 .rate-cell { color: #30362e; font-weight: 700; }
+.monthly-occupancy-cell { vertical-align: top; }
+.monthly-occupancy-list { display: grid; min-width: 125px; gap: 5px; }
+.monthly-occupancy-row { display: flex; justify-content: space-between; gap: 12px; }
+.monthly-occupancy-month { color: #767a70; }
+.monthly-occupancy-value { color: #30362e; font-weight: 600; }
 .rating-star { color: #d49a4d; }
 .view-link { color: var(--green); font-size: 10px; text-decoration: none; font-weight: 700; }
 .loading-cell { height: 70px; color: #8e9388; text-align: center; }

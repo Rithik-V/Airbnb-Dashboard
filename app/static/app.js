@@ -14,6 +14,9 @@ let currentListingsByArea = { t_nagar: [], velachery: [] };
 let activeArea = "t_nagar";
 let refreshSequence = 0;
 let calendarSequence = 0;
+let monthlyOccupancyMonthKeys = [];
+let pastOccupancyMonthKeys = [];
+let upcomingOccupancyMonthKeys = [];
 
 const dateString = (date) => {
   const year = date.getFullYear();
@@ -63,6 +66,25 @@ function queryString() {
   return params.toString();
 }
 
+function formatMonthKey(monthKey) {
+  const [year, month] = monthKey.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-IN", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, 15)));
+}
+
+function renderMonthlyOccupancyCell(monthKeys, monthlyOccupancy) {
+  if (!monthKeys.length) return "—";
+  return `<div class="monthly-occupancy-list">${monthKeys.map((monthKey) => `
+    <span class="monthly-occupancy-row">
+      <span class="monthly-occupancy-month">${escapeHtml(formatMonthKey(monthKey))}</span>
+      <span class="monthly-occupancy-value">${formatPercent(monthlyOccupancy[monthKey])}</span>
+    </span>`).join("")}
+  </div>`;
+}
+
 function renderListings(listings, options = {}) {
   const area = options.area || "t_nagar";
   const body = document.querySelector(options.bodyId || "#listings-body");
@@ -75,6 +97,13 @@ function renderListings(listings, options = {}) {
   if (!listings.length) {
     body.innerHTML = '<tr><td class="loading-cell" colspan="9">No listings found for this selection.</td></tr>';
     return;
+  }
+
+  const responseMonthKeys = Object.keys(listings[0].monthly_occupancy || {});
+  if (responseMonthKeys.length) {
+    monthlyOccupancyMonthKeys = responseMonthKeys;
+    pastOccupancyMonthKeys = monthlyOccupancyMonthKeys.slice(0, 3);
+    upcomingOccupancyMonthKeys = monthlyOccupancyMonthKeys.slice(3);
   }
 
   body.innerHTML = listings.map((listing, index) => {
@@ -98,6 +127,9 @@ function renderListings(listings, options = {}) {
     const link = listing.airbnb_url || (/^\d+$/.test(rawRoomId)
       ? `https://www.airbnb.com/rooms/${encodeURIComponent(rawRoomId)}`
       : null);
+    const monthlyOccupancy = listing.monthly_occupancy || {};
+    const pastOccupancy = renderMonthlyOccupancyCell(pastOccupancyMonthKeys, monthlyOccupancy);
+    const upcomingOccupancy = renderMonthlyOccupancyCell(upcomingOccupancyMonthKeys, monthlyOccupancy);
 
     return `<tr>
       <td><div class="property-cell">
@@ -110,9 +142,9 @@ function renderListings(listings, options = {}) {
       <td><span class="type-pill">${escapeHtml(propertyType)}</span></td>
       <td>${escapeHtml(String(bedroomCount))}</td>
       <td class="rate-cell">${formatCurrency(listing.past_adr)}</td>
-      <td>${formatPercent(listing.past_occupancy_rate)}</td>
       <td class="rate-cell">${formatCurrency(listing.upcoming_adr)}</td>
-      <td>${formatPercent(listing.upcoming_occupancy_rate)}</td>
+      <td class="monthly-occupancy-cell">${pastOccupancy}</td>
+      <td class="monthly-occupancy-cell">${upcomingOccupancy}</td>
       <td>${ratingValue == null ? "—" : `<span class="rating-star">★</span> ${escapeHtml(String(ratingValue))}`}</td>
       <td><div class="listing-actions">
         <button class="calendar-view-button" type="button" data-area="${area}" data-room-id="${roomId}" aria-label="View calendar for ${escapeHtml(propertyName)}">VIEW</button>
